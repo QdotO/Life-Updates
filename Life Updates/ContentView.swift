@@ -27,90 +27,132 @@ struct ContentView: View {
     
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                // Header
-                HStack {
-                    Text("Life Updates")
-                        .font(.largeTitle)
-                        .fontWeight(.bold)
-                    Spacer()
-                    Button {
-                        showingSettings = true
-                    } label: {
-                        Image(systemName: "gearshape")
-                            .font(.title3)
-                    }
-#if targetEnvironment(macCatalyst)
-                    // On macOS (Catalyst), show Settings as a popover so clicking away dismisses it
-                    .popover(isPresented: $showingSettings, arrowEdge: .top) {
-                        SettingsView()
-                            .frame(minWidth: 420, minHeight: 520)
-                    }
-#endif
-                    Button {
-                        showingCreateGoal = true
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.title2)
-                            .padding(12)
-                            .background(Color.accentColor)
-                            .foregroundColor(.white)
-                            .clipShape(Circle())
-                    }
-                }
-                .padding()
+            ZStack {
+                // Sky gradient background
+                SkyGradientBackground()
                 
-                // Content
-                if viewModel.isLoading {
-                    ProgressView("Loading goals...")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if viewModel.goals.isEmpty {
-                    ContentUnavailableView(
-                        "No Goals Yet",
-                        systemImage: "target",
-                        description: Text("Create your first tracking goal to start building better habits.")
-                    )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    List {
-                        ForEach(viewModel.goals) { goal in
-                            GoalCardView(goal: goal, onTitleTapped: {
-                                goalForDetails = goal
-                            })
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    // Tapping the card opens the log form
-                                    selectedGoalForEntry = goal
+                VStack(spacing: 0) {
+                    // Header with new design
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 8) {
+                                    Text("Life Updates")
+                                        .font(.largeTitle)
+                                        .fontWeight(.bold)
+                                        .foregroundColor(.slate)
+                                    
+                                    // Subtle sun glyph
+                                    Image(systemName: "sun.max.fill")
+                                        .font(.title3)
+                                        .foregroundColor(.sun)
                                 }
-                                .swipeActions(edge: .trailing) {
-                                    Button(role: .destructive) {
-                                        viewModel.deleteGoal(goal)
-                                    } label: {
-                                        Label("Delete", systemImage: "trash")
-                                    }
-                                    Button {
-                                        goalForDetails = goal
-                                    } label: {
-                                        Label("Details", systemImage: "info.circle")
-                                    }
-                                    Button {
-                                        goalForTrends = goal
-                                    } label: {
-                                        Label("Trends", systemImage: "chart.xyaxis.line")
-                                    }
+                                
+                                Text("Today")
+                                    .font(.title2)
+                                    .fontWeight(.medium)
+                                    .foregroundColor(.slate.opacity(0.7))
+                            }
+                            
+                            Spacer()
+                            
+                            HStack(spacing: 12) {
+                                Button {
+                                    showingSettings = true
+                                } label: {
+                                    Image(systemName: "gearshape")
+                                        .font(.title3)
+                                        .foregroundColor(.slate)
                                 }
-                                .swipeActions(edge: .leading) {
-                                    Button {
-                                        viewModel.toggleGoalActive(goal)
-                                    } label: {
-                                        Label(goal.isActive ? "Pause" : "Resume", systemImage: goal.isActive ? "pause" : "play")
-                                    }
-                                    .tint(goal.isActive ? .orange : .green)
+#if targetEnvironment(macCatalyst)
+                                // On macOS (Catalyst), show Settings as a popover so clicking away dismisses it
+                                .popover(isPresented: $showingSettings, arrowEdge: .top) {
+                                    SettingsView()
+                                        .frame(minWidth: 420, minHeight: 520)
                                 }
-                                // Inline history and per-card Log button removed to keep Home concise
+#endif
+                                
+                                Button {
+                                    showingCreateGoal = true
+                                } label: {
+                                    Image(systemName: "plus")
+                                        .fontWeight(.medium)
+                                }
+                                .buttonStyle(FloatingActionButtonStyle())
+                            }
                         }
                     }
-                    .listStyle(.plain)
+                    .padding(.horizontal)
+                    .padding(.top)
+                
+                    // Content area
+                    if viewModel.isLoading {
+                        VStack {
+                            ProgressView("Loading goals...")
+                                .foregroundColor(.slate)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else if viewModel.goals.isEmpty {
+                        VStack(spacing: 16) {
+                            Image(systemName: "target")
+                                .font(.system(size: 48))
+                                .foregroundColor(.slate.opacity(0.6))
+                            
+                            VStack(spacing: 8) {
+                                Text("No Goals Yet")
+                                    .font(.title2)
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(.slate)
+                                
+                                Text("Create your first tracking goal to start building better habits.")
+                                    .font(.body)
+                                    .foregroundColor(.slate.opacity(0.7))
+                                    .multilineTextAlignment(.center)
+                                    .padding(.horizontal, 32)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        ScrollView {
+                            LazyVStack(spacing: 16) {
+                                ForEach(viewModel.goals) { goal in
+                                    HabitCardView(
+                                        goal: goal,
+                                        onTitleTapped: {
+                                            goalForDetails = goal
+                                        },
+                                        onCardTapped: {
+                                            selectedGoalForEntry = goal
+                                        }
+                                    )
+                                        .contextMenu {
+                                            Button {
+                                                goalForDetails = goal
+                                            } label: {
+                                                Label("Details", systemImage: "info.circle")
+                                            }
+                                            Button {
+                                                goalForTrends = goal
+                                            } label: {
+                                                Label("Trends", systemImage: "chart.xyaxis.line")
+                                            }
+                                            Button {
+                                                viewModel.toggleGoalActive(goal)
+                                            } label: {
+                                                Label(goal.isActive ? "Pause" : "Resume", systemImage: goal.isActive ? "pause" : "play")
+                                            }
+                                            Button(role: .destructive) {
+                                                viewModel.deleteGoal(goal)
+                                            } label: {
+                                                Label("Delete", systemImage: "trash")
+                                            }
+                                        }
+                                }
+                            }
+                            .padding(.horizontal)
+                            .padding(.bottom, 100) // Space for potential FAB
+                        }
+                    }
                 }
             }
             .sheet(isPresented: $showingCreateGoal) {
@@ -175,89 +217,128 @@ struct ContentView: View {
     }
 }
 
-struct GoalCardView: View {
+struct HabitCardView: View {
     let goal: TrackingGoal
     var onTitleTapped: (() -> Void)? = nil
+    var onCardTapped: (() -> Void)? = nil
+    
+    // Calculate goal status based on recent activity
+    private var goalStatus: StatusDotView.Status {
+        let now = Date()
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        
+        // Check if there's an entry today
+        let todaysEntries = goal.dataPoints.filter { dataPoint in
+            calendar.isDate(dataPoint.timestamp, inSameDayAs: today)
+        }
+        
+        if !todaysEntries.isEmpty {
+            return .done
+        } else if goal.isActive {
+            return .pending
+        } else {
+            return .missed
+        }
+    }
+    
+    // Calculate progress text based on today's activity
+    private var progressText: String {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        
+        let todaysEntries = goal.dataPoints.filter { dataPoint in
+            calendar.isDate(dataPoint.timestamp, inSameDayAs: today)
+        }
+        
+        if todaysEntries.isEmpty {
+            return "No entries today"
+        } else {
+            return "\(todaysEntries.count) entries today"
+        }
+    }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
+        VStack(alignment: .leading, spacing: 16) {
+            // Top row: Title + Progress Ring
+            HStack(alignment: .center) {
                 Group {
                     if let onTitleTapped {
                         Button(action: onTitleTapped) {
                             Text(goal.title)
-                                .font(.title2)
+                                .font(.title3)
                                 .fontWeight(.semibold)
-                                .foregroundStyle(.primary)
+                                .foregroundColor(.slate)
                         }
                         .buttonStyle(.plain)
                     } else {
                         Text(goal.title)
-                            .font(.title2)
+                            .font(.title3)
                             .fontWeight(.semibold)
+                            .foregroundColor(.slate)
                     }
                 }
+                
                 Spacer()
-                Circle()
-                    .fill(goal.isActive ? Color.green : Color.gray)
-                    .frame(width: 8, height: 8)
-            }
-
-            // Category de-emphasized: removed from header to feature the title
-            
-            /* Group {
-                if let onTitleTapped {
-                    Button(action: onTitleTapped) {
-                        Text(goal.title)
-                            .font(.title2)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(.primary)
-                    }
-                    .buttonStyle(.plain)
-                } else {
-                    Text(goal.title)
-                        .font(.title2)
-                        .fontWeight(.semibold)
+                
+                HStack(spacing: 12) {
+                    ProgressRingView(progress: goal.completionRate)
+                    
+                    StatusDotView(status: goalStatus)
                 }
-            } */
+            }
             
+            // Subline with progress text
+            Text(progressText)
+                .font(.subheadline)
+                .foregroundColor(.slate.opacity(0.6))
+            
+            // Description if available
             if !goal.goalDescription.isEmpty {
                 Text(goal.goalDescription)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .font(.caption)
+                    .foregroundColor(.slate.opacity(0.5))
                     .lineLimit(2)
             }
             
+            // Footer with Check In button
             HStack {
-                Label("\(goal.questions.count) questions", systemImage: "questionmark.circle")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 16) {
+                        Label("\(goal.questions.count)", systemImage: "questionmark.circle")
+                            .font(.caption2)
+                            .foregroundColor(.slate.opacity(0.5))
+                        
+                        Label(goal.schedule?.frequency.rawValue.capitalized ?? "Daily", systemImage: "clock")
+                            .font(.caption2)
+                            .foregroundColor(.slate.opacity(0.5))
+                    }
+                    
+                    if let lastDataPoint = goal.dataPoints.sorted(by: { $0.timestamp > $1.timestamp }).first {
+                        Text("Last: \(lastDataPoint.timestamp.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.caption2)
+                            .foregroundColor(.slate.opacity(0.4))
+                    }
+                }
                 
                 Spacer()
                 
-                Label(goal.schedule?.frequency.rawValue.capitalized ?? "Daily", systemImage: "clock")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            
-            if let lastDataPoint = goal.dataPoints.sorted(by: { $0.timestamp > $1.timestamp }).first {
+                // Check in button - visual only, tap handled by card
                 HStack {
-                    Text("Last updated: \(lastDataPoint.timestamp.formatted(date: .abbreviated, time: .shortened))")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    
-                    Spacer()
-                    
-                    Text("\(goal.dataPoints.count) entries")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    Text("Check in")
+                        .foregroundColor(.cloud)
+                        .font(.system(size: 16, weight: .medium))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(Color.scarf)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
             }
         }
-        .padding()
-        .background(Color(.systemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .shadow(radius: 2)
+        .padding(20)
+        .habitCardStyle {
+            onCardTapped?()
+        }
     }
 }
 

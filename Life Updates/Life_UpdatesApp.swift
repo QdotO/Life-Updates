@@ -47,7 +47,7 @@ struct Life_UpdatesApp: App {
             #if targetEnvironment(macCatalyst)
             MacRootView()
             #else
-            ContentView()
+            SplashView()
             #endif
         }
         .modelContainer(sharedModelContainer)
