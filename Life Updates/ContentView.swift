@@ -116,14 +116,15 @@ struct ContentView: View {
                         ScrollView {
                             LazyVStack(spacing: 16) {
                                 ForEach(viewModel.goals) { goal in
-                                    HabitCardView(goal: goal, onTitleTapped: {
-                                        goalForDetails = goal
-                                    })
-                                        .contentShape(Rectangle())
-                                        .onTapGesture {
-                                            // Tapping the card opens the log form
+                                    HabitCardView(
+                                        goal: goal,
+                                        onTitleTapped: {
+                                            goalForDetails = goal
+                                        },
+                                        onCardTapped: {
                                             selectedGoalForEntry = goal
                                         }
+                                    )
                                         .contextMenu {
                                             Button {
                                                 goalForDetails = goal
@@ -219,19 +220,41 @@ struct ContentView: View {
 struct HabitCardView: View {
     let goal: TrackingGoal
     var onTitleTapped: (() -> Void)? = nil
+    var onCardTapped: (() -> Void)? = nil
     
-    // Calculate progress based on today's goals or overall completion
-    private var progressValue: Double {
-        // For now, use completion rate - could be enhanced for daily/weekly targets
-        goal.completionRate
+    // Calculate goal status based on recent activity
+    private var goalStatus: StatusDotView.Status {
+        let now = Date()
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        
+        // Check if there's an entry today
+        let todaysEntries = goal.dataPoints.filter { dataPoint in
+            calendar.isDate(dataPoint.timestamp, inSameDayAs: today)
+        }
+        
+        if !todaysEntries.isEmpty {
+            return .done
+        } else if goal.isActive {
+            return .pending
+        } else {
+            return .missed
+        }
     }
     
+    // Calculate progress text based on today's activity
     private var progressText: String {
-        let count = goal.dataPoints.count
-        if count == 0 {
-            return "0 entries"
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        
+        let todaysEntries = goal.dataPoints.filter { dataPoint in
+            calendar.isDate(dataPoint.timestamp, inSameDayAs: today)
+        }
+        
+        if todaysEntries.isEmpty {
+            return "No entries today"
         } else {
-            return "\(count) entries total"
+            return "\(todaysEntries.count) entries today"
         }
     }
     
@@ -259,9 +282,9 @@ struct HabitCardView: View {
                 Spacer()
                 
                 HStack(spacing: 12) {
-                    ProgressRingView(progress: progressValue)
+                    ProgressRingView(progress: goal.completionRate)
                     
-                    StatusDotView(status: goal.isActive ? .pending : .missed)
+                    StatusDotView(status: goalStatus)
                 }
             }
             
@@ -300,15 +323,22 @@ struct HabitCardView: View {
                 
                 Spacer()
                 
-                Button("Check in") {
-                    // This will be handled by the parent view's tap gesture
+                // Check in button - visual only, tap handled by card
+                HStack {
+                    Text("Check in")
+                        .foregroundColor(.cloud)
+                        .font(.system(size: 16, weight: .medium))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(Color.scarf)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
-                .buttonStyle(ScarfButtonStyle())
-                .disabled(true) // Disabled since parent handles the action
             }
         }
         .padding(20)
-        .habitCardStyle()
+        .habitCardStyle {
+            onCardTapped?()
+        }
     }
 }
 

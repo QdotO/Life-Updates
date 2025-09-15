@@ -132,6 +132,7 @@ struct FloatingActionButtonStyle: ButtonStyle {
 
 struct HabitCardStyle: ViewModifier {
     @State private var isPressed = false
+    var onTap: () -> Void
     
     func body(content: Content) -> some View {
         content
@@ -149,13 +150,14 @@ struct HabitCardStyle: ViewModifier {
                     withAnimation(.easeInOut(duration: 0.1)) {
                         isPressed = false
                     }
+                    onTap()
                 }
             }
     }
 }
 
 extension View {
-    func habitCardStyle() -> some View {
-        self.modifier(HabitCardStyle())
+    func habitCardStyle(onTap: @escaping () -> Void) -> some View {
+        self.modifier(HabitCardStyle(onTap: onTap))
     }
 }
